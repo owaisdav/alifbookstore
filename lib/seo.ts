@@ -9,7 +9,7 @@ export const SITE_URL = (
 export const STORE_IDENTITY = {
   name: "Alif Bookstore",
   ownerName: "Seerat Hamid",
-  email: "Hamidseerat0@gmail.com",
+  email: "contact@alifbookstore.in",
   phone: "+91 70064 94194",
   streetAddress: "Achabal",
   locality: "Anantnag",

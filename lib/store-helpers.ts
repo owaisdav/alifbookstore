@@ -6,7 +6,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsDocument = {
   businessName: "Alif Bookstore",
   tagline: "Authentic Islamic Books in Roman, Urdu, and English",
   whatsappNumber: WHATSAPP_NUMBER,
-  contactEmail: "Hamidseerat0@gmail.com",
+  contactEmail: "contact@alifbookstore.in",
   contactPhone: "+91 70064 94194",
   address: "Achabal, Anantnag, Jammu & Kashmir",
   upiId: "alifbookstore@upi",

@@ -67,10 +67,10 @@ export default function TermsOfServicePage() {
           </a>
           ,{" "}
           <a
-            href="mailto:Hamidseerat0@gmail.com"
+            href="mailto:contact@alifbookstore.in"
             className="font-semibold text-zinc-950 underline underline-offset-4 decoration-[#CD9C1D]"
           >
-            Hamidseerat0@gmail.com
+            contact@alifbookstore.in
           </a>
           , or via our{" "}
           <Link
@@ -213,10 +213,10 @@ export default function TermsOfServicePage() {
             </a>{" "}
             or email{" "}
             <a
-              href="mailto:Hamidseerat0@gmail.com"
+              href="mailto:contact@alifbookstore.in"
               className="font-semibold text-zinc-950 underline underline-offset-4 decoration-[#CD9C1D]"
             >
-              Hamidseerat0@gmail.com
+              contact@alifbookstore.in
             </a>
             .
           </p>

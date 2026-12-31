@@ -225,10 +225,10 @@ export default function ReportBugPage() {
             <p className="text-xs text-zinc-300 leading-relaxed">
               You can also email screenshots or technical details to{" "}
               <a
-                href="mailto:Hamidseerat0@gmail.com?subject=Bug%20Report%20-%20Alif%20Bookstore"
+                href="mailto:contact@alifbookstore.in?subject=Bug%20Report%20-%20Alif%20Bookstore"
                 className="text-white font-semibold underline underline-offset-4 decoration-[#CD9C1D]"
               >
-                Hamidseerat0@gmail.com
+                contact@alifbookstore.in
               </a>
               .
             </p>

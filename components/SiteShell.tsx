@@ -452,7 +452,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
               Dispatch &amp; Support
             </h4>
             <p className="text-sm text-zinc-400 mb-1.5">Achabal, Anantnag, J&amp;K</p>
-            <p className="text-sm text-zinc-400 mb-3">Hamidseerat0@gmail.com</p>
+            <p className="text-sm text-zinc-400 mb-3">contact@alifbookstore.in</p>
             <div className="flex items-center gap-3 mb-3">
               <a
                 href="https://instagram.com/alif_bookstore1"
