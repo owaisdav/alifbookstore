@@ -1,5 +1,5 @@
 import { BOOKS, CATEGORIES, Book } from "@/lib/books";
-import { bookDocumentToBook } from "@/lib/store-helpers";
+import { bookDocumentToBook, extractBookIdFromSlug, slugifyBookTitle } from "@/lib/store-helpers";
 import { mapBookRow, mapCategoryRow } from "@/lib/services/supabase-mappers";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 
@@ -24,6 +24,49 @@ export async function getActiveStorefrontBooks(): Promise<Book[]> {
   }
 
   return BOOKS;
+}
+
+export async function resolveBookBySlugOrId(slugOrId: string): Promise<Book | null> {
+  const candidateId = extractBookIdFromSlug(slugOrId);
+
+  if (isSupabaseAdminConfigured()) {
+    try {
+      const supabase = getSupabaseAdmin();
+      const { data: byId } = await supabase
+        .from("books")
+        .select("*")
+        .eq("id", candidateId)
+        .eq("active", true)
+        .maybeSingle();
+
+      if (byId) {
+        return bookDocumentToBook(mapBookRow(byId));
+      }
+
+      const targetSlug = slugifyBookTitle(slugOrId);
+      const { data: allActive } = await supabase
+        .from("books")
+        .select("*")
+        .eq("active", true)
+        .limit(100);
+
+      const matched = (allActive || []).find(
+        (row) => slugifyBookTitle(row.title || "") === targetSlug
+      );
+      if (matched) {
+        return bookDocumentToBook(mapBookRow(matched));
+      }
+    } catch {
+      // Fallback to static catalog
+    }
+  }
+
+  const targetSlug = slugifyBookTitle(slugOrId);
+  return (
+    BOOKS.find((b) => b.id === candidateId) ||
+    BOOKS.find((b) => slugifyBookTitle(b.title) === targetSlug) ||
+    null
+  );
 }
 
 export async function getActiveStorefrontCategories(): Promise<string[]> {

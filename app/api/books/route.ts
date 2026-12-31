@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { mapBookRow } from "@/lib/services/supabase-mappers";
 import { BOOKS } from "@/lib/books";
-import { bookToBookDocument, matchesBookSearchQuery } from "@/lib/store-helpers";
+import {
+  bookToBookDocument,
+  scoreBookSearchMatch,
+} from "@/lib/store-helpers";
 import { BookDocument } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
@@ -36,8 +39,17 @@ export async function GET(req: NextRequest) {
       });
     }
 
+    let searchScores: Map<string, number> | null = null;
     if (q) {
-      allBooks = allBooks.filter((b) => matchesBookSearchQuery(b, q));
+      searchScores = new Map();
+      allBooks = allBooks.filter((b) => {
+        const score = scoreBookSearchMatch(b, q);
+        if (score > 0) {
+          searchScores!.set(b.id, score);
+          return true;
+        }
+        return false;
+      });
     }
 
     if (sort === "price-asc") {
@@ -48,6 +60,11 @@ export async function GET(req: NextRequest) {
       allBooks.sort((a, b) => (b.discount || 0) - (a.discount || 0));
     } else if (sort === "rating") {
       allBooks.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    } else if (searchScores) {
+      allBooks.sort((a, b) => {
+        const diff = (searchScores!.get(b.id) || 0) - (searchScores!.get(a.id) || 0);
+        return diff !== 0 ? diff : Number(b.featured) - Number(a.featured);
+      });
     } else {
       allBooks.sort((a, b) => Number(b.featured) - Number(a.featured));
     }

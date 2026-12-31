@@ -592,12 +592,14 @@ function BooksContent() {
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-zinc-700 block mb-1">Original Price / MRP (₹)</label>
+                  <label className="font-semibold text-zinc-700 block mb-1">
+                    Original Price / MRP (₹, auto 7–19% off if blank)
+                  </label>
                   <input
                     type="number"
                     min={0}
                     value={form.mrp || ""}
-                    placeholder="e.g. 500"
+                    placeholder="Leave blank for auto 7–19% off"
                     onChange={(e) => setForm({ ...form, mrp: Number(e.target.value) || 0 })}
                     className="w-full px-3 py-2 rounded-xl border border-zinc-200 text-sm"
                   />

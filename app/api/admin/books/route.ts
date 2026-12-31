@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     const author = String(body.author || "").trim();
     const category = String(body.category || "").trim();
     const price = Number(body.price);
-    const mrp = Number(body.mrp || body.originalPrice || price);
+    const rawMrp = Number(body.mrp || body.originalPrice || 0);
     const stockQuantity = Math.max(0, Math.floor(Number(body.stockQuantity || 0)));
 
     if (!title || !author || !category || !Number.isFinite(price) || price <= 0) {
@@ -106,6 +106,14 @@ export async function POST(req: NextRequest) {
         { error: "Title, author, category, and valid price are required." },
         { status: 400 }
       );
+    }
+
+    // If admin did not provide a higher MRP, generate a random 7%-19% discount MRP
+    let mrp = rawMrp;
+    if (!Number.isFinite(mrp) || mrp <= price) {
+      const randomOff = Math.floor(Math.random() * (19 - 7 + 1)) + 7;
+      mrp = Math.round(price / (1 - randomOff / 100) / 5) * 5;
+      if (mrp <= price) mrp = Math.ceil(price * 1.1);
     }
 
     const now = new Date().toISOString();

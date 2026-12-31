@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Book } from "@/lib/books";
+import { getBookPath } from "@/lib/store-helpers";
 
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://alifbookstore.in"
@@ -40,20 +41,58 @@ export const STORE_KEYWORDS = [
   "order Islamic books via India Post",
 ];
 
+const TRANSLITERATION_PAIRS: [RegExp, string][] = [
+  [/\bquran\b/gi, "Quraan"],
+  [/\bquran\b/gi, "Koran"],
+  [/\btafsir\b/gi, "Tafseer"],
+  [/\bhadith\b/gi, "Hadees"],
+  [/\bseerah\b/gi, "Sirah"],
+  [/\baqeedah\b/gi, "Aqida"],
+  [/\bfiqh\b/gi, "Fikh"],
+  [/\btawbah\b/gi, "Taubah"],
+  [/\bsalah\b/gi, "Namaz"],
+  [/\bsahih\b/gi, "Saheeh"],
+  [/\bbukhari\b/gi, "Bokhari"],
+  [/\bkathir\b/gi, "Katheer"],
+  [/\bcounselling\b/gi, "Counseling"],
+  [/\bmuhammad\b/gi, "Mohammad"],
+];
+
+export function buildBookAlternateNames(
+  book: Pick<Book, "title" | "author" | "language">
+): string[] {
+  const variants = new Set<string>();
+  for (const [pattern, replacement] of TRANSLITERATION_PAIRS) {
+    const replaced = book.title.replace(pattern, replacement);
+    if (replaced !== book.title) {
+      variants.add(replaced);
+    }
+  }
+  variants.add(`${book.title} by ${book.author}`);
+  variants.add(`${book.title} ${book.language} book`);
+  return Array.from(variants).filter((v) => v && v !== book.title);
+}
+
 export function buildBookSeoKeywords(
   book: Pick<Book, "title" | "author" | "category" | "language" | "publisher" | "isbn">
 ): string[] {
+  const altNames = buildBookAlternateNames(book);
   return Array.from(
     new Set(
       [
         book.title,
+        `${book.title} book`,
+        `${book.title} price in India`,
         `buy ${book.title} online India`,
         `${book.title} by ${book.author}`,
+        ...altNames,
         `${book.author} Islamic books`,
+        `${book.category} Islamic books`,
         `${book.category} Islamic books in ${book.language}`,
         `${book.language} Islamic books online India`,
         book.publisher ? `${book.publisher} editions India` : "",
         book.isbn ? `ISBN ${book.isbn}` : "",
+        "authentic Islamic books India",
         "Alif Bookstore",
         "Alif Bookstore Anantnag",
       ].filter(Boolean)
@@ -62,12 +101,13 @@ export function buildBookSeoKeywords(
 }
 
 export function buildBookMetadata(book: Book): Metadata {
-  const canonicalPath = `/book?id=${encodeURIComponent(book.id)}`;
-  const shortTitle = `${book.title} by ${book.author} (${book.language})`;
+  const canonicalPath = getBookPath(book);
+  const shortTitle = `Buy ${book.title} by ${book.author} (${book.language}) Online`;
   const fullOgTitle = `${shortTitle} | ${STORE_IDENTITY.name}`;
+  const publisherNote = book.publisher ? `, ${book.publisher}` : "";
   const description =
     book.description?.trim().slice(0, 155) ||
-    `Buy ${book.title} by ${book.author} in ${book.language} from Alif Bookstore, Achabal, Anantnag with All India Delivery.`;
+    `Buy ${book.title} by ${book.author} (${book.binding}, ${book.language}${publisherNote}) online in India at ₹${book.price}. Authentic edition with All India Delivery.`;
 
   const images = book.coverImage
     ? [{ url: book.coverImage, alt: `${book.title} by ${book.author}` }]
@@ -197,10 +237,11 @@ function getValidIsbn13(raw?: string): string | undefined {
 }
 
 export function buildBookJsonLd(book: Book) {
-  const bookUrl = `${SITE_URL}/book?id=${encodeURIComponent(book.id)}`;
+  const bookUrl = `${SITE_URL}${getBookPath(book)}`;
   const validIsbn = getValidIsbn13(book.isbn);
   const ratingValue = Number(book.rating) > 0 ? Number(book.rating) : 4.8;
   const reviewCount = Math.max(1, Number(book.reviewCount) || 1);
+  const alternateNames = buildBookAlternateNames(book);
 
   return [
     {
@@ -208,6 +249,8 @@ export function buildBookJsonLd(book: Book) {
       "@type": ["Product", "Book"],
       "@id": `${bookUrl}#product`,
       name: book.title,
+      alternateName: alternateNames.length > 0 ? alternateNames : undefined,
+      keywords: buildBookSeoKeywords(book).join(", "),
       description:
         book.description ||
         `${book.title} by ${book.author} in ${book.language} at Alif Bookstore.`,
@@ -346,7 +389,7 @@ export function buildBookListJsonLd(books: Book[], listName = "Alif Bookstore Ca
     itemListElement: books.slice(0, 30).map((book, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: `${SITE_URL}/book?id=${encodeURIComponent(book.id)}`,
+      url: `${SITE_URL}${getBookPath(book)}`,
       name: `${book.title} by ${book.author}`,
     })),
   };

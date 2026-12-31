@@ -174,41 +174,275 @@ export function buildTrackingWhatsAppMessage(params: {
   ].join("\n");
 }
 
+export interface SearchableBookFields {
+  title: string;
+  subtitle?: string;
+  arabicTitle?: string;
+  author: string;
+  translator?: string;
+  publisher?: string;
+  category: string;
+  language?: string;
+  binding?: string;
+  isbn?: string;
+  sku?: string;
+  description?: string;
+}
+
+const SEARCH_STOPWORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "the",
+  "of",
+  "in",
+  "on",
+  "for",
+  "to",
+  "by",
+  "with",
+  "book",
+  "books",
+  "kitab",
+  "online",
+  "buy",
+  "price",
+]);
+
+const SEARCH_SYNONYM_GROUPS: string[][] = [
+  ["quran", "quraan", "koran", "kuran", "mushaf", "furqan"],
+  ["tafsir", "tafseer", "tafser", "exegesis", "commentary"],
+  ["hadith", "hadees", "hadeeth", "ahadith", "hadis", "sunnah", "sunnat"],
+  ["seerah", "seerat", "sirah", "sira", "seera", "biography", "nabi", "rasool", "prophet", "muhammad", "mohammad", "mohammed", "mohamed"],
+  ["aqeedah", "aqida", "aqidah", "akida", "akeedah", "creed", "tawheed", "tauheed", "tawhid", "iman", "faith", "aqaid"],
+  ["fiqh", "fikh", "feqh", "jurisprudence", "masail", "halal", "haram"],
+  ["salah", "salat", "namaz", "namaaz", "prayer", "prayers", "wudu", "wuzu", "ablution"],
+  ["dua", "duaa", "duas", "supplication", "supplications", "adhkar", "azkar", "zikr", "dhikr", "masnoon", "masnun"],
+  ["tawbah", "taubah", "tawba", "tauba", "repentance", "repentence", "istighfar", "forgiveness"],
+  ["sahih", "saheeh", "authentic"],
+  ["bukhari", "bokhari", "bukari", "bukhaari"],
+  ["muslim", "moslem"],
+  ["kathir", "katheer", "kaseer", "kasir"],
+  ["tirmidhi", "tirmizi", "tirmidhee"],
+  ["jannah", "jannat", "paradise", "heaven", "akhirah", "akhirat", "hereafter"],
+  ["kids", "kid", "children", "child", "childhood", "stories", "story", "youth", "teen"],
+  ["women", "woman", "sisters", "sister", "wife", "marriage", "nikah", "family", "parenting"],
+  ["ramadan", "ramazan", "ramadhan", "fasting", "roza", "sawm"],
+  ["zakah", "zakat", "zakaat", "charity", "sadaqah", "sadqah"],
+  ["hajj", "haj", "umrah", "umra", "pilgrimage", "makkah", "mecca", "madinah", "medina"],
+  ["psychology", "psychotherapy", "counselling", "counseling", "mental", "anxiety", "depression", "healing", "medicine", "heart", "soul"],
+  ["roman", "hinglish", "transliteration"],
+  ["urdu", "urdoo"],
+  ["english", "eng"],
+  ["hardcover", "hardbound", "hb"],
+  ["paperback", "softcover", "pb"],
+];
+
+const SYNONYM_LOOKUP = new Map<string, string[]>();
+for (const group of SEARCH_SYNONYM_GROUPS) {
+  for (const term of group) {
+    SYNONYM_LOOKUP.set(term, group);
+  }
+}
+
+function normalizeSearchText(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizePhonetic(token: string): string {
+  return token
+    .replace(/ph/g, "f")
+    .replace(/kh/g, "k")
+    .replace(/gh/g, "g")
+    .replace(/dh/g, "d")
+    .replace(/th/g, "t")
+    .replace(/sh/g, "s")
+    .replace(/q/g, "k")
+    .replace(/ee/g, "i")
+    .replace(/oo/g, "u")
+    .replace(/aa/g, "a")
+    .replace(/ae/g, "e")
+    .replace(/(.)\1+/g, "$1");
+}
+
+function damerauLevenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  if (Math.abs(m - n) > 2) return 3;
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let val = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        val = Math.min(val, dp[i - 2][j - 2] + cost);
+      }
+      dp[i][j] = val;
+    }
+  }
+  return dp[m][n];
+}
+
+function maxEditsForLength(len: number): number {
+  if (len <= 2) return 0;
+  if (len <= 5) return 1;
+  return 2;
+}
+
+function scoreTokenAgainstWords(token: string, words: string[], baseWeight: number): number {
+  const maxEdits = maxEditsForLength(token.length);
+  const phoneticToken = normalizePhonetic(token);
+  let best = 0;
+
+  for (const word of words) {
+    if (!word) continue;
+    if (word === token) return baseWeight * 1.4;
+    if (word.startsWith(token)) {
+      best = Math.max(best, baseWeight * 1.15);
+      continue;
+    }
+    if (token.length >= 3 && word.includes(token)) {
+      best = Math.max(best, baseWeight * 0.9);
+      continue;
+    }
+
+    if (maxEdits > 0) {
+      const dist = damerauLevenshtein(token, word);
+      if (dist <= maxEdits) {
+        best = Math.max(best, baseWeight * (dist === 1 ? 0.75 : 0.55));
+        continue;
+      }
+
+      if (token.length >= 4 && word.length > token.length) {
+        const prefixSlice = word.slice(0, token.length);
+        if (damerauLevenshtein(token, prefixSlice) <= 1) {
+          best = Math.max(best, baseWeight * 0.7);
+          continue;
+        }
+      }
+
+      if (phoneticToken.length >= 3) {
+        const phoneticWord = normalizePhonetic(word);
+        if (phoneticWord === phoneticToken || phoneticWord.startsWith(phoneticToken)) {
+          best = Math.max(best, baseWeight * 0.8);
+        } else if (damerauLevenshtein(phoneticToken, phoneticWord) <= 1) {
+          best = Math.max(best, baseWeight * 0.6);
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+export function scoreBookSearchMatch(book: SearchableBookFields, query: string): number {
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return 1;
+
+  const rawTokens = normalizedQuery.split(" ").filter(Boolean);
+  const meaningfulTokens = rawTokens.filter((t) => !SEARCH_STOPWORDS.has(t));
+  const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
+
+  const titleNorm = normalizeSearchText(book.title);
+  const primaryNorm = normalizeSearchText(
+    [book.author, book.category, book.publisher, book.language, book.isbn, book.sku]
+      .filter(Boolean)
+      .join(" ")
+  );
+  const secondaryNorm = normalizeSearchText(
+    [book.subtitle, book.arabicTitle, book.translator, book.binding, book.description]
+      .filter(Boolean)
+      .join(" ")
+  );
+
+  const titleWords = titleNorm.split(" ").filter(Boolean);
+  const primaryWords = primaryNorm.split(" ").filter(Boolean);
+  const secondaryWords = secondaryNorm.split(" ").filter(Boolean);
+
+  let totalScore = 0;
+  let matchedCount = 0;
+
+  if (titleNorm === normalizedQuery) totalScore += 200;
+  else if (titleNorm.startsWith(normalizedQuery)) totalScore += 120;
+  else if (titleNorm.includes(normalizedQuery)) totalScore += 80;
+
+  for (const token of tokens) {
+    const variants = SYNONYM_LOOKUP.get(token) || [token];
+    let tokenBest = 0;
+
+    for (const variant of variants) {
+      const variantMultiplier = variant === token ? 1 : 0.85;
+      const tScore = scoreTokenAgainstWords(variant, titleWords, 60) * variantMultiplier;
+      const pScore = scoreTokenAgainstWords(variant, primaryWords, 40) * variantMultiplier;
+      const sScore = scoreTokenAgainstWords(variant, secondaryWords, 18) * variantMultiplier;
+      tokenBest = Math.max(tokenBest, tScore, pScore, sScore);
+    }
+
+    if (tokenBest > 0) {
+      matchedCount += 1;
+      totalScore += tokenBest;
+    }
+  }
+
+  const requiredMatches = tokens.length <= 2 ? tokens.length : Math.ceil(tokens.length * 0.6);
+  if (matchedCount < requiredMatches || totalScore <= 0) {
+    return 0;
+  }
+
+  if (matchedCount === tokens.length) {
+    totalScore += 50;
+  }
+
+  return Math.round(totalScore);
+}
+
 export function matchesBookSearchQuery(
-  book: {
-    title: string;
-    subtitle?: string;
-    arabicTitle?: string;
-    author: string;
-    translator?: string;
-    publisher?: string;
-    category: string;
-    language?: string;
-    binding?: string;
-    isbn?: string;
-    sku?: string;
-    description?: string;
-  },
+  book: SearchableBookFields,
   query: string
 ): boolean {
-  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return true;
-  const haystack = [
-    book.title,
-    book.subtitle,
-    book.arabicTitle,
-    book.author,
-    book.translator,
-    book.publisher,
-    book.category,
-    book.language,
-    book.binding,
-    book.isbn,
-    book.sku,
-    book.description,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return tokens.every((token) => haystack.includes(token));
+  return scoreBookSearchMatch(book, query) > 0;
+}
+
+export function slugifyBookTitle(title: string): string {
+  const cleaned = title
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  if (cleaned.length <= 80) return cleaned || "book";
+  const cut = cleaned.slice(0, 80);
+  const lastDash = cut.lastIndexOf("-");
+  return (lastDash > 40 ? cut.slice(0, lastDash) : cut).replace(/-+$/g, "") || "book";
+}
+
+export function getBookSlug(book: { id: string; title: string }): string {
+  return `${slugifyBookTitle(book.title)}--${book.id}`;
+}
+
+export function getBookPath(book: { id: string; title: string }): string {
+  return `/book/${getBookSlug(book)}`;
+}
+
+export function extractBookIdFromSlug(slug: string): string {
+  const decoded = decodeURIComponent(slug || "").trim();
+  const sepIndex = decoded.lastIndexOf("--");
+  if (sepIndex !== -1) {
+    return decoded.slice(sepIndex + 2).trim();
+  }
+  return decoded;
 }

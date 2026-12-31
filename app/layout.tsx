@@ -86,10 +86,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${plusJakarta.variable} ${playfair.variable} ${inter.variable}`}>
       <head>
-        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
-        <link rel="preconnect" href="https://www.darussalam.co.in" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://www.darussalam.co.in" />
+        <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
       </head>
       <body className="antialiased">
         <script

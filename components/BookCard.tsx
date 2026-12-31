@@ -7,6 +7,7 @@ import { Check, Star } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCartShopping } from "@fortawesome/free-solid-svg-icons";
 import { Book, formatINR } from "@/lib/books";
+import { getBookPath } from "@/lib/store-helpers";
 import { useStore } from "@/components/StoreProvider";
 import BookCover from "@/components/BookCover";
 
@@ -25,11 +26,13 @@ export default function BookCard({ book }: { book: Book }) {
     router.push(`/checkout?direct=${encodeURIComponent(book.id)}&qty=1`);
   };
 
+  const bookPath = getBookPath(book);
+
   return (
     <article className="h-full w-full bg-white border border-[#E7DFC8] rounded-[3px] overflow-hidden flex flex-col justify-between hover:border-[#CD9C1D] hover:shadow-md transition-all duration-300 ease-out group">
       {/* Top Media Block: Square, full-bleed */}
       <div className="relative aspect-square w-full overflow-hidden bg-white shrink-0">
-        <Link href={`/book?id=${book.id}`} className="block w-full h-full">
+        <Link href={bookPath} className="block w-full h-full">
           <BookCover
             title={book.title}
             author={book.author}
@@ -50,7 +53,7 @@ export default function BookCard({ book }: { book: Book }) {
       <div className="bg-[#F6F3EB] border-t border-[#E7DFC8] p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3.5">
         <div className="space-y-1.5">
           <div className="flex items-start justify-between gap-2">
-            <Link href={`/book?id=${book.id}`} className="block flex-1 min-w-0">
+            <Link href={bookPath} className="block flex-1 min-w-0">
               <h3 className="font-bold text-zinc-900 text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] sm:min-h-[2.5rem] leading-snug group-hover:underline decoration-zinc-400 underline-offset-2">
                 {book.title}
               </h3>
@@ -61,7 +64,7 @@ export default function BookCard({ book }: { book: Book }) {
             </span>
           </div>
 
-          <p className="text-[11px] sm:text-xs text-zinc-500 line-clamp-1">{book.author}</p>
+          <p className="text-[11px] sm:text-xs text-zinc-600 line-clamp-1">{book.author}</p>
         </div>
 
         <div className="space-y-3">
@@ -70,7 +73,7 @@ export default function BookCard({ book }: { book: Book }) {
               {formatINR(book.price)}
             </span>
             {book.mrp > book.price && (
-              <span className="text-[11px] sm:text-xs text-zinc-400 line-through tabular-nums">
+              <span className="text-[11px] sm:text-xs text-zinc-500 line-through tabular-nums">
                 {formatINR(book.mrp)}
               </span>
             )}

@@ -1,4 +1,6 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
+import { resolveBookBySlugOrId } from "@/lib/server/storefront-data";
+import { getBookPath } from "@/lib/store-helpers";
 
 export default async function ProductSlugRedirect({
   params,
@@ -6,5 +8,6 @@ export default async function ProductSlugRedirect({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  redirect(`/book?id=${encodeURIComponent(id)}`);
+  const book = await resolveBookBySlugOrId(id);
+  permanentRedirect(book ? getBookPath(book) : "/catalogue");
 }

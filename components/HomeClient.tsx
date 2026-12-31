@@ -110,7 +110,7 @@ export default function HomeClient({ initialBooks }: { initialBooks: Book[] }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false} mode="wait">
                 <motion.div
                   key={currentSlide.id + "-copy"}
                   initial={{ opacity: 0, y: 10 }}
@@ -173,17 +173,21 @@ export default function HomeClient({ initialBooks }: { initialBooks: Book[] }) {
                   </button>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1">
                   {HERO_SLIDES.map((slide, idx) => (
                     <button
                       key={slide.id}
                       type="button"
                       onClick={() => setHeroIndex(idx)}
                       aria-label={`Show slide ${idx + 1}`}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
-                        idx === heroIndex ? "w-7 bg-white" : "w-2 bg-zinc-600 hover:bg-zinc-400"
-                      }`}
-                    />
+                      className="min-w-[24px] min-h-[24px] inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <span
+                        className={`h-2 rounded-full transition-all block ${
+                          idx === heroIndex ? "w-7 bg-white" : "w-2 bg-zinc-500 hover:bg-zinc-300"
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
@@ -198,7 +202,7 @@ export default function HomeClient({ initialBooks }: { initialBooks: Book[] }) {
                   aria-hidden="true"
                   className="absolute inset-8 rounded-full bg-[#CD9C1D]/15 blur-3xl pointer-events-none"
                 />
-                <AnimatePresence mode="wait">
+                <AnimatePresence initial={false} mode="wait">
                   <motion.div
                     key={currentSlide.image}
                     initial={{ opacity: 0.35, scale: 0.97 }}
@@ -212,7 +216,7 @@ export default function HomeClient({ initialBooks }: { initialBooks: Book[] }) {
                       author="Alif Bookstore"
                       coverUrl={currentSlide.image}
                       priority
-                      sizes="(max-width: 1024px) 95vw, 50vw"
+                      sizes="(max-width: 640px) 384px, (max-width: 1024px) 480px, 520px"
                       className="object-contain drop-shadow-[0_22px_42px_rgba(0,0,0,0.8)]"
                     />
                   </motion.div>

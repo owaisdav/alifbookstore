@@ -18,6 +18,7 @@ import {
   buildWhatsAppUrl,
   formatINR,
 } from "@/lib/books";
+import { getBookPath } from "@/lib/store-helpers";
 import { useStore } from "@/components/StoreProvider";
 
 export default function CartPage() {
@@ -114,7 +115,7 @@ export default function CartPage() {
                 className="bg-white border border-zinc-200 rounded-2xl p-4 flex gap-4 items-start"
               >
                 <Link
-                  href={`/book?id=${book.id}`}
+                  href={getBookPath(book)}
                   className="relative w-20 h-26 rounded-xl overflow-hidden bg-zinc-100 border border-zinc-200 shrink-0"
                 >
                   <BookCover
@@ -129,7 +130,7 @@ export default function CartPage() {
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <Link
-                      href={`/book?id=${book.id}`}
+                      href={getBookPath(book)}
                       className="font-bold text-sm sm:text-base text-zinc-900 hover:underline line-clamp-2"
                     >
                       {book.title}

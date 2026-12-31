@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import BookCover from "@/components/BookCover";
@@ -12,6 +12,7 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Shuffle,
 } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -21,13 +22,22 @@ import {
   faRotateLeft,
 } from "@fortawesome/free-solid-svg-icons";
 import { BOOKS, Book, DELIVERY_LABEL, formatINR } from "@/lib/books";
-import { bookDocumentToBook } from "@/lib/store-helpers";
+import { bookDocumentToBook, getBookPath } from "@/lib/store-helpers";
 import { BookDocument } from "@/lib/types";
 import { useStore } from "@/components/StoreProvider";
 import BookCard from "@/components/BookCard";
 import ShareButton from "@/components/ShareButton";
 
-function BookDetailInner({ book }: { book: Book }) {
+function shufflePickFour(pool: Book[]): Book[] {
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, 4);
+}
+
+function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: Book[] }) {
   const router = useRouter();
   const { addToCart } = useStore();
 
@@ -36,7 +46,16 @@ function BookDetailInner({ book }: { book: Book }) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
 
-  const relatedBooks = BOOKS.filter((b) => b.id !== book.id).slice(0, 4);
+  const poolSource = candidatePool.length > 0 ? candidatePool : BOOKS.filter((b) => b.id !== book.id);
+  const [relatedBooks, setRelatedBooks] = useState<Book[]>(() => poolSource.slice(0, 4));
+
+  const shuffleRecommendations = useCallback(() => {
+    setRelatedBooks(shufflePickFour(poolSource));
+  }, [poolSource]);
+
+  useEffect(() => {
+    setRelatedBooks(shufflePickFour(poolSource));
+  }, [book.id, poolSource]);
 
   const handleAddToCart = () => {
     addToCart(book.id, qty);
@@ -209,7 +228,7 @@ function BookDetailInner({ book }: { book: Book }) {
               <ShareButton
                 title={`${book.title} | Alif Bookstore`}
                 text={`Check out "${book.title}" by ${book.author} on Alif Bookstore`}
-                url={`https://alifbookstore.in/book?id=${encodeURIComponent(book.id)}`}
+                url={`https://alifbookstore.in${getBookPath(book)}`}
                 label="Share This Book"
                 className="h-10 w-full px-4 rounded-[5px] border border-[#E7DFC8] bg-[#F6F3EB] hover:border-[#CD9C1D] text-xs font-bold text-zinc-900 transition flex items-center justify-center gap-2 cursor-pointer"
               />
@@ -274,20 +293,32 @@ function BookDetailInner({ book }: { book: Book }) {
         </div>
       </div>
 
-      {/* General Recommended Books */}
+      {/* Shuffling Recommended Books */}
       {relatedBooks.length > 0 && (
         <section className="space-y-5 pt-4 border-t border-zinc-200">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-[family-name:var(--font-inter)] font-bold text-zinc-900 flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-zinc-700" />
               <span>Recommended Books</span>
             </h2>
-            <Link
-              href="/catalogue"
-              className="text-xs font-bold text-zinc-700 hover:text-zinc-900 underline"
-            >
-              View All
-            </Link>
+            <div className="flex items-center gap-3">
+              {poolSource.length > 4 && (
+                <button
+                  type="button"
+                  onClick={shuffleRecommendations}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] border border-[#E7DFC8] bg-[#F6F3EB] hover:border-[#CD9C1D] text-xs font-bold text-zinc-800 transition cursor-pointer"
+                >
+                  <Shuffle className="w-3.5 h-3.5 text-[#CD9C1D]" />
+                  <span>Shuffle</span>
+                </button>
+              )}
+              <Link
+                href="/catalogue"
+                className="text-xs font-bold text-zinc-700 hover:text-zinc-900 underline"
+              >
+                View All
+              </Link>
+            </div>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-6">
             {relatedBooks.map((item) => (
@@ -303,9 +334,11 @@ function BookDetailInner({ book }: { book: Book }) {
 function BookDetailContent({
   initialId,
   initialBook,
+  candidatePool = [],
 }: {
   initialId?: string;
   initialBook?: Book | null;
+  candidatePool?: Book[];
 }) {
   const searchParams = useSearchParams();
   const id = searchParams.get("id") || initialId || "bk-001";
@@ -321,6 +354,11 @@ function BookDetailContent({
 
   useEffect(() => {
     let active = true;
+    if (initialBook && initialBook.id === id) {
+      registerBooks([initialBook, ...candidatePool]);
+      setLoading(false);
+      return;
+    }
     fetch(`/api/books/${encodeURIComponent(id)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -342,27 +380,33 @@ function BookDetailContent({
     return () => {
       active = false;
     };
-  }, [id, registerBooks, book]);
+  }, [id, initialBook, candidatePool, registerBooks, book]);
 
   if (loading || !book) {
     return <div className="text-center py-20 text-zinc-500">Loading book details...</div>;
   }
 
-  return <BookDetailInner key={book.id} book={book} />;
+  return <BookDetailInner key={book.id} book={book} candidatePool={candidatePool} />;
 }
 
 export default function BookDetailClient({
   initialId,
   initialBook,
+  candidatePool,
 }: {
   initialId?: string;
   initialBook?: Book | null;
+  candidatePool?: Book[];
 }) {
   return (
     <Suspense
       fallback={<div className="text-center py-20 text-zinc-500">Loading book details...</div>}
     >
-      <BookDetailContent initialId={initialId} initialBook={initialBook} />
+      <BookDetailContent
+        initialId={initialId}
+        initialBook={initialBook}
+        candidatePool={candidatePool}
+      />
     </Suspense>
   );
 }

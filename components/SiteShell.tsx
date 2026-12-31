@@ -26,6 +26,8 @@ import {
   buildWhatsAppUrl,
   formatINR,
 } from "@/lib/books";
+import { getBookPath } from "@/lib/store-helpers";
+import { BookDocument } from "@/lib/types";
 import { useStore } from "@/components/StoreProvider";
 
 export default function SiteShell({ children }: { children: React.ReactNode }) {
@@ -36,6 +38,8 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const [searchOpenPath, setSearchOpenPath] = useState<string | null>(null);
   const [headerQuery, setHeaderQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<BookDocument[]>([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const drawerOpen = drawerPath === pathname;
@@ -49,6 +53,36 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
       return () => clearTimeout(t);
     }
   }, [searchOpen]);
+
+  useEffect(() => {
+    const q = headerQuery.trim();
+    if (!searchOpen || q.length < 2) {
+      setSuggestions([]);
+      setSuggestionsLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSuggestionsLoading(true);
+    const timer = setTimeout(() => {
+      fetch(`/api/books?q=${encodeURIComponent(q)}&limit=6`, {
+        signal: controller.signal,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (Array.isArray(data?.items)) {
+            setSuggestions(data.items);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setSuggestionsLoading(false));
+    }, 180);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [headerQuery, searchOpen]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -125,7 +159,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
                     <span className="block text-xl font-black tracking-tight text-zinc-950 uppercase leading-none">
                       Alif Bookstore
                     </span>
-                    <span className="block text-[10px] font-bold tracking-[0.18em] text-[#CD9C1D] uppercase mt-1">
+                    <span className="block text-[10px] font-bold tracking-[0.18em] text-[#8A6408] uppercase mt-1">
                       Curated Islamic Books
                     </span>
                   </div>
@@ -182,12 +216,58 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
                   onClick={() => {
                     setSearchOpen(false);
                     setHeaderQuery("");
+                    setSuggestions([]);
                   }}
                   aria-label="Close search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
+
+                {headerQuery.trim().length >= 2 && (
+                  <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-zinc-200 rounded-xl shadow-xl overflow-hidden z-50">
+                    {suggestionsLoading && suggestions.length === 0 ? (
+                      <div className="px-4 py-3 text-xs text-zinc-500">Searching books...</div>
+                    ) : suggestions.length > 0 ? (
+                      <div className="divide-y divide-zinc-100">
+                        {suggestions.map((item) => (
+                          <Link
+                            key={item.id}
+                            href={getBookPath({ id: item.id, title: item.title })}
+                            onClick={() => {
+                              setSearchOpenPath(null);
+                              setSuggestions([]);
+                            }}
+                            className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-zinc-50 transition text-left"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-zinc-900 truncate">
+                                {item.title}
+                              </p>
+                              <p className="text-xs text-zinc-500 truncate">
+                                {item.author} · {item.language}
+                              </p>
+                            </div>
+                            <span className="text-xs font-bold text-zinc-900 shrink-0 tabular-nums">
+                              {formatINR(item.price)}
+                            </span>
+                          </Link>
+                        ))}
+                        <button
+                          type="submit"
+                          className="w-full px-4 py-2.5 text-xs font-semibold text-[#9A710B] hover:bg-amber-50/50 text-left flex items-center justify-between cursor-pointer"
+                        >
+                          <span>View all results for &ldquo;{headerQuery.trim()}&rdquo;</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="px-4 py-3 text-xs text-zinc-500">
+                        No exact match yet. Press Enter to search the full catalogue.
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </motion.form>
           ) : (
@@ -450,6 +530,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
 
               {/* Google Pay Colored Icon */}
               <div
+                role="img"
                 title="Google Pay (GPay)"
                 aria-label="Google Pay (GPay)"
                 className="w-12 h-9 rounded-[5px] bg-white border border-zinc-700 flex items-center justify-center p-1.5"
@@ -491,6 +572,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
 
               {/* Bank Account Transfer Colored Icon */}
               <div
+                role="img"
                 title="Bank Account Transfer"
                 aria-label="Bank Account Transfer"
                 className="w-12 h-9 rounded-[5px] bg-white border border-zinc-700 flex items-center justify-center p-1.5"
@@ -505,7 +587,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
           <span>
             &copy; {new Date().getFullYear()} Alif Bookstore. All rights reserved.
           </span>

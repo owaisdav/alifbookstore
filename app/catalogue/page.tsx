@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import CatalogueClient from "@/components/CatalogueClient";
-import { matchesBookSearchQuery } from "@/lib/store-helpers";
+import { scoreBookSearchMatch } from "@/lib/store-helpers";
 import {
   getActiveStorefrontBooks,
   getActiveStorefrontCategories,
@@ -32,6 +32,7 @@ export async function generateMetadata({
       title: `Search "${q}" in Book Catalogue`,
       description: `Browse Islamic books matching "${q}" at Alif Bookstore.`,
       alternates: { canonical: "/catalogue" },
+      robots: { index: false, follow: true },
     };
   }
 
@@ -62,7 +63,15 @@ export default async function CataloguePage({
     filtered = filtered.filter((b) => b.category.toLowerCase() === activeCat.toLowerCase());
   }
   if (q) {
-    filtered = filtered.filter((b) => matchesBookSearchQuery(b, q));
+    const scored = filtered
+      .map((b) => ({ book: b, score: scoreBookSearchMatch(b, q) }))
+      .filter((entry) => entry.score > 0);
+    scored.sort((a, b) =>
+      b.score !== a.score
+        ? b.score - a.score
+        : Number(b.book.featured) - Number(a.book.featured)
+    );
+    filtered = scored.map((entry) => entry.book);
   }
 
   const limit = 20;

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { BOOKS } from "@/lib/books";
 import { SITE_URL } from "@/lib/seo";
+import { getBookPath } from "@/lib/store-helpers";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 
 export const revalidate = 300;
@@ -40,29 +41,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const supabase = getSupabaseAdmin();
       const { data: bookRows } = await supabase
         .from("books")
-        .select("id, category, updated_at")
+        .select("id, title, updated_at")
         .eq("active", true);
 
       if (bookRows && bookRows.length > 0) {
-        const categories = Array.from(
-          new Set(bookRows.map((b) => String(b.category || "").trim()).filter(Boolean))
-        );
-
-        const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
-          url: `${SITE_URL}/catalogue?category=${encodeURIComponent(cat)}`,
-          lastModified: now,
-          changeFrequency: "weekly",
-          priority: 0.75,
-        }));
-
         const bookRoutes: MetadataRoute.Sitemap = bookRows.map((b) => ({
-          url: `${SITE_URL}/book?id=${encodeURIComponent(b.id)}`,
+          url: `${SITE_URL}${getBookPath({ id: b.id, title: b.title || b.id })}`,
           lastModified: b.updated_at ? new Date(b.updated_at) : now,
           changeFrequency: "daily",
           priority: 0.85,
         }));
 
-        return [...staticRoutes, ...categoryRoutes, ...bookRoutes];
+        return [...staticRoutes, ...bookRoutes];
       }
     } catch {
       // Fallback to static catalog if database is unreachable during build
@@ -70,7 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const fallbackBooks: MetadataRoute.Sitemap = BOOKS.map((b) => ({
-    url: `${SITE_URL}/book?id=${encodeURIComponent(b.id)}`,
+    url: `${SITE_URL}${getBookPath(b)}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.8,
