@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import BookCover from "@/components/BookCover";
@@ -12,7 +12,6 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Shuffle,
 } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -44,7 +43,7 @@ function renderFormattedDescription(raw: string) {
   if (!hasBullets) {
     const paragraphs = normalized.split(/\n+/).map((p) => p.trim()).filter(Boolean);
     return (
-      <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+      <div className="space-y-2.5 text-sm text-zinc-700 leading-relaxed">
         {paragraphs.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
@@ -63,10 +62,10 @@ function renderFormattedDescription(raw: string) {
   }
 
   return (
-    <div className="space-y-2.5 text-xs text-zinc-700 leading-relaxed">
+    <div className="space-y-3 text-sm text-zinc-700 leading-relaxed">
       {intro && <p>{intro}</p>}
       {sectionTitle && (
-        <p className="font-bold text-zinc-900 uppercase tracking-wide text-[11px] pt-0.5">
+        <p className="font-bold text-zinc-950 uppercase tracking-wide text-xs pt-0.5">
           {sectionTitle}
         </p>
       )}
@@ -111,10 +110,6 @@ function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: B
 
   const poolSource = candidatePool.length > 0 ? candidatePool : BOOKS.filter((b) => b.id !== book.id);
   const [relatedBooks, setRelatedBooks] = useState<Book[]>(() => poolSource.slice(0, 4));
-
-  const shuffleRecommendations = useCallback(() => {
-    setRelatedBooks(shufflePickFour(poolSource));
-  }, [poolSource]);
 
   useEffect(() => {
     setRelatedBooks(shufflePickFour(poolSource));
@@ -334,22 +329,22 @@ function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: B
               </ul>
             )}
             {book.description && (
-              <div className="pt-1 space-y-1.5">
+              <div className="pt-1 space-y-2">
                 {descExpanded ? (
                   renderFormattedDescription(book.description)
                 ) : (
-                  <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2">
+                  <p className="text-sm text-zinc-700 leading-relaxed line-clamp-2">
                     {book.description}
                   </p>
                 )}
-                {(book.description.length > 130 ||
+                {(book.description.length > 120 ||
                   book.description.includes("•") ||
                   book.description.includes("\n")) && (
                   <button
                     type="button"
                     onClick={() => setDescExpanded((prev) => !prev)}
                     aria-expanded={descExpanded}
-                    className="text-xs font-bold text-[#8A6408] hover:text-zinc-950 underline underline-offset-4 decoration-[#CD9C1D] cursor-pointer transition"
+                    className="text-xs sm:text-sm font-bold text-[#8A6408] hover:text-zinc-950 underline underline-offset-4 decoration-[#CD9C1D] cursor-pointer transition"
                   >
                     {descExpanded ? "Show less" : "Read more"}
                   </button>
@@ -359,17 +354,17 @@ function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: B
           </div>
 
           {/* Trust Row with Font Awesome Icons */}
-          <div className="grid grid-cols-3 gap-2 pt-4 border-t border-zinc-200 text-center">
-            <div className="flex flex-col items-center gap-1.5 text-[11px] font-medium text-zinc-700">
-              <FontAwesomeIcon icon={faShieldHalved} className="w-5 h-5 text-[#CD9C1D]" />
+          <div className="grid grid-cols-3 gap-2.5 pt-4 border-t border-zinc-200 text-center">
+            <div className="bg-[#F6F3EB] border border-[#E7DFC8] rounded-[5px] py-3.5 px-2 flex flex-col items-center justify-center gap-2 text-xs sm:text-[13px] font-bold text-zinc-900 leading-snug">
+              <FontAwesomeIcon icon={faShieldHalved} className="w-6 h-6 sm:w-7 sm:h-7 text-[#8A6408]" />
               <span>Verified Print</span>
             </div>
-            <div className="flex flex-col items-center gap-1.5 text-[11px] font-medium text-zinc-700">
-              <FontAwesomeIcon icon={faTruckFast} className="w-5 h-5 text-[#CD9C1D]" />
+            <div className="bg-[#F6F3EB] border border-[#E7DFC8] rounded-[5px] py-3.5 px-2 flex flex-col items-center justify-center gap-2 text-xs sm:text-[13px] font-bold text-zinc-900 leading-snug">
+              <FontAwesomeIcon icon={faTruckFast} className="w-6 h-6 sm:w-7 sm:h-7 text-[#8A6408]" />
               <span>{DELIVERY_LABEL}</span>
             </div>
-            <div className="flex flex-col items-center gap-1.5 text-[11px] font-medium text-zinc-700">
-              <FontAwesomeIcon icon={faRotateLeft} className="w-5 h-5 text-[#CD9C1D]" />
+            <div className="bg-[#F6F3EB] border border-[#E7DFC8] rounded-[5px] py-3.5 px-2 flex flex-col items-center justify-center gap-2 text-xs sm:text-[13px] font-bold text-zinc-900 leading-snug">
+              <FontAwesomeIcon icon={faRotateLeft} className="w-6 h-6 sm:w-7 sm:h-7 text-[#8A6408]" />
               <span>7-Day Replacement</span>
             </div>
           </div>
@@ -384,24 +379,12 @@ function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: B
               <BookOpen className="w-5 h-5 text-zinc-700" />
               <span>Recommended Books</span>
             </h2>
-            <div className="flex items-center gap-3">
-              {poolSource.length > 4 && (
-                <button
-                  type="button"
-                  onClick={shuffleRecommendations}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] border border-[#E7DFC8] bg-[#F6F3EB] hover:border-[#CD9C1D] text-xs font-bold text-zinc-800 transition cursor-pointer"
-                >
-                  <Shuffle className="w-3.5 h-3.5 text-[#CD9C1D]" />
-                  <span>Shuffle</span>
-                </button>
-              )}
-              <Link
-                href="/catalogue"
-                className="text-xs font-bold text-zinc-700 hover:text-zinc-900 underline"
-              >
-                View All
-              </Link>
-            </div>
+            <Link
+              href="/catalogue"
+              className="text-xs font-bold text-zinc-700 hover:text-zinc-900 underline"
+            >
+              View All
+            </Link>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-6">
             {relatedBooks.map((item) => (

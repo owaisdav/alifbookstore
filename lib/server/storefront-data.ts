@@ -13,7 +13,7 @@ export async function getActiveStorefrontBooks(): Promise<Book[]> {
         .eq("active", true)
         .order("featured", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(1000);
 
       if (!error && data) {
         return data.map(mapBookRow).map(bookDocumentToBook);
@@ -48,7 +48,7 @@ export async function resolveBookBySlugOrId(slugOrId: string): Promise<Book | nu
         .from("books")
         .select("*")
         .eq("active", true)
-        .limit(100);
+        .limit(1000);
 
       const matched = (allActive || []).find(
         (row) => slugifyBookTitle(row.title || "") === targetSlug
@@ -70,6 +70,7 @@ export async function resolveBookBySlugOrId(slugOrId: string): Promise<Book | nu
 }
 
 export async function getActiveStorefrontCategories(): Promise<string[]> {
+  const defaultNames = CATEGORIES.map((c) => c.name);
   if (isSupabaseAdminConfigured()) {
     try {
       const supabase = getSupabaseAdmin();
@@ -80,12 +81,14 @@ export async function getActiveStorefrontCategories(): Promise<string[]> {
         .order("sort_order", { ascending: true });
 
       if (!error && data && data.length > 0) {
-        return data.map(mapCategoryRow).map((c) => c.name);
+        const dbNames = data.map(mapCategoryRow).map((c) => c.name);
+        const seen = new Set(dbNames.map((n) => n.toLowerCase()));
+        return [...dbNames, ...defaultNames.filter((n) => !seen.has(n.toLowerCase()))];
       }
     } catch {
       // Fallback to static categories
     }
   }
 
-  return CATEGORIES.map((c) => c.name);
+  return defaultNames;
 }

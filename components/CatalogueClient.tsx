@@ -112,13 +112,16 @@ function CatalogInner({
       </div>
 
       {categories.length > 0 && (
-        <nav aria-label="Book Categories" className="flex flex-wrap items-center gap-2">
+        <nav
+          aria-label="Book Categories"
+          className="flex items-center gap-2 overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap"
+        >
           <Link
             href="/catalogue"
-            className={`px-3 py-1.5 rounded-[5px] border text-xs font-bold transition ${
+            className={`px-3.5 py-2 rounded-[5px] border text-xs font-bold whitespace-nowrap shrink-0 transition ${
               initialCat === "All"
                 ? "bg-[#18181B] text-white border-[#18181B]"
-                : "bg-white text-zinc-700 border-[#E7DFC8] hover:border-[#CD9C1D]"
+                : "bg-[#F6F3EB] text-zinc-800 border-[#E7DFC8] hover:border-[#CD9C1D]"
             }`}
           >
             All Books
@@ -127,10 +130,10 @@ function CatalogInner({
             <Link
               key={cat}
               href={`/catalogue?category=${encodeURIComponent(cat)}`}
-              className={`px-3 py-1.5 rounded-[5px] border text-xs font-bold transition ${
+              className={`px-3.5 py-2 rounded-[5px] border text-xs font-bold whitespace-nowrap shrink-0 transition ${
                 initialCat === cat
                   ? "bg-[#18181B] text-white border-[#18181B]"
-                  : "bg-white text-zinc-700 border-[#E7DFC8] hover:border-[#CD9C1D]"
+                  : "bg-white text-zinc-700 border-[#E7DFC8] hover:bg-[#F6F3EB] hover:border-[#CD9C1D]"
               }`}
             >
               {cat}

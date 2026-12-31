@@ -7,6 +7,11 @@ const PUBLIC_PATHS = [
   "/book/",
   "/about",
   "/contact",
+  "/privacy-policy",
+  "/refund-policy",
+  "/shipping-policy",
+  "/terms-of-service",
+  "/report-bug",
   "/llms.txt",
   "/.well-known/ai-catalog.json",
 ];

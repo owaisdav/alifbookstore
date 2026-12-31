@@ -587,31 +587,51 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
-          <span>
-            &copy; {new Date().getFullYear()} Alif Bookstore. All rights reserved.
-          </span>
-          <span className="text-[11px] text-zinc-400">
-            Powered by{" "}
-            <a
-              href="https://owaisdar.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-zinc-200 hover:text-[#CD9C1D] transition"
-            >
-              Owais Dar
-            </a>{" "}
-            &amp;{" "}
-            <a
-              href="https://imtiyazkumar.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-zinc-200 hover:text-[#CD9C1D] transition"
-            >
-              Imtiyaz Kumar
-            </a>
-          </span>
-          <span>Anantnag, Kashmir · All India Tracked Book Delivery</span>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-zinc-800 space-y-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-zinc-300">
+            <Link href="/privacy-policy" className="hover:text-[#CD9C1D] transition">
+              Privacy Policy
+            </Link>
+            <Link href="/refund-policy" className="hover:text-[#CD9C1D] transition">
+              Refund Policy
+            </Link>
+            <Link href="/shipping-policy" className="hover:text-[#CD9C1D] transition">
+              Shipping Policy
+            </Link>
+            <Link href="/terms-of-service" className="hover:text-[#CD9C1D] transition">
+              Terms of Service
+            </Link>
+            <Link href="/report-bug" className="hover:text-[#CD9C1D] transition">
+              Report a Bug
+            </Link>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
+            <span>
+              &copy; {new Date().getFullYear()} Alif Bookstore. All rights reserved.
+            </span>
+            <span className="text-[11px] text-zinc-400">
+              Powered by{" "}
+              <a
+                href="https://owaisdar.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-zinc-200 hover:text-[#CD9C1D] transition"
+              >
+                Owais Dar
+              </a>{" "}
+              &amp;{" "}
+              <a
+                href="https://imtiyazkumar.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-zinc-200 hover:text-[#CD9C1D] transition"
+              >
+                Imtiyaz Kumar
+              </a>
+            </span>
+            <span>Anantnag, Kashmir · All India Tracked Book Delivery</span>
+          </div>
         </div>
       </footer>
 

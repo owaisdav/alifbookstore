@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { logSupabaseAdminActivity, requireSupabaseAdmin } from "@/lib/supabase/auth-server";
 import { mapCategoryRow } from "@/lib/services/supabase-mappers";
 import { handleAdminApiError } from "@/lib/server/api-response";
+import { CATEGORIES } from "@/lib/books";
 import { CategoryDocument } from "@/lib/types";
 
 export async function GET(req: NextRequest) {
@@ -14,7 +15,19 @@ export async function GET(req: NextRequest) {
       .select("*")
       .order("sort_order", { ascending: true });
     if (error) throw error;
-    return NextResponse.json({ items: (data || []).map(mapCategoryRow) });
+    const dbItems = (data || []).map(mapCategoryRow);
+    const seen = new Set(dbItems.map((c) => c.name.toLowerCase()));
+    const defaults: CategoryDocument[] = CATEGORIES.filter(
+      (c) => !seen.has(c.name.toLowerCase())
+    ).map((c, idx) => ({
+      id: c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      name: c.name,
+      subtitle: c.subtitle,
+      icon: c.icon,
+      active: true,
+      sortOrder: dbItems.length + idx + 1,
+    }));
+    return NextResponse.json({ items: [...dbItems, ...defaults] });
   } catch (error) {
     return handleAdminApiError(error, "Failed to load categories.");
   }

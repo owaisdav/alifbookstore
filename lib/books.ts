@@ -37,11 +37,20 @@ export interface CategoryMeta {
 }
 
 export const CATEGORIES: CategoryMeta[] = [
+  { name: "Qur'an & Tafseer", subtitle: "The Holy Qur'an & Exegesis", icon: "BookOpen", count: 4 },
+  { name: "Hadith", subtitle: "Prophetic Traditions", icon: "ScrollText", count: 4 },
+  { name: "Seerah", subtitle: "Prophetic Biography", icon: "Compass", count: 3 },
+  { name: "Aqeedah & Tawheed", subtitle: "Creed & Monotheism", icon: "Sparkles", count: 0 },
+  { name: "Fiqh", subtitle: "Worship & Islamic Law", icon: "Scale", count: 4 },
+  { name: "Islamic History", subtitle: "Civilization & Scholars", icon: "Compass", count: 0 },
+  { name: "Tazkiyah", subtitle: "Purification of the Soul", icon: "Sparkles", count: 0 },
+  { name: "Dua & Adhkar", subtitle: "Supplications & Remembrance", icon: "BookOpen", count: 0 },
+  { name: "Women & Family", subtitle: "Marriage, Home & Sisters", icon: "Users", count: 0 },
+  { name: "Children's Books", subtitle: "Stories & Youth Learning", icon: "Users", count: 0 },
+  { name: "Islamic Reminders", subtitle: "Heartfelt Reflections", icon: "Sparkles", count: 0 },
+  { name: "Ramadan & Fasting", subtitle: "Fasting, Taraweeh & Ibadah", icon: "BookOpen", count: 0 },
   { name: "Quran", subtitle: "The Holy Quran & Translations", icon: "BookOpen", count: 0 },
   { name: "Tafsir", subtitle: "Qur'anic Exegesis", icon: "BookOpen", count: 4 },
-  { name: "Hadith", subtitle: "Prophetic Traditions", icon: "ScrollText", count: 4 },
-  { name: "Seerah", subtitle: "History & Biography", icon: "Compass", count: 3 },
-  { name: "Fiqh", subtitle: "Worship & Law", icon: "Scale", count: 4 },
   { name: "Translations", subtitle: "Classics & Thought", icon: "Sparkles", count: 6 },
   { name: "Urdu & Kashmiri", subtitle: "Regional Literature", icon: "Languages", count: 6 },
 ];

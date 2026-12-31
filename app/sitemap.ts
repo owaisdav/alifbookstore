@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { BOOKS } from "@/lib/books";
 import { SITE_URL } from "@/lib/seo";
+import { getActiveStorefrontCategories } from "@/lib/server/storefront-data";
 import { getBookPath } from "@/lib/store-helpers";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 
@@ -34,7 +35,45 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.6,
     },
+    {
+      url: `${SITE_URL}/privacy-policy`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${SITE_URL}/refund-policy`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${SITE_URL}/shipping-policy`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${SITE_URL}/terms-of-service`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.4,
+    },
+    {
+      url: `${SITE_URL}/report-bug`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.3,
+    },
   ];
+
+  const categories = await getActiveStorefrontCategories();
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
+    url: `${SITE_URL}/catalogue?category=${encodeURIComponent(cat)}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.75,
+  }));
 
   if (isSupabaseAdminConfigured()) {
     try {
@@ -42,7 +81,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const { data: bookRows } = await supabase
         .from("books")
         .select("id, title, updated_at")
-        .eq("active", true);
+        .eq("active", true)
+        .limit(5000);
 
       if (bookRows && bookRows.length > 0) {
         const bookRoutes: MetadataRoute.Sitemap = bookRows.map((b) => ({
@@ -52,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.85,
         }));
 
-        return [...staticRoutes, ...bookRoutes];
+        return [...staticRoutes, ...categoryRoutes, ...bookRoutes];
       }
     } catch {
       // Fallback to static catalog if database is unreachable during build
@@ -66,5 +106,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticRoutes, ...fallbackBooks];
+  return [...staticRoutes, ...categoryRoutes, ...fallbackBooks];
 }
