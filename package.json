@@ -37,6 +37,9 @@
     "typescript": "5.9.3"
   },
   "overrides": {
-    "tar": "^8.1.12"
+    "@isaacs/nonrecursive-glob-match": ">=1.1.11",
+    "minimatch": ">=11.0.25",
+    "postcss-selector-parser": ">=6.1.6",
+    "tar": ">=8.2.1"
   }
 }

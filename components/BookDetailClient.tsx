@@ -37,6 +37,68 @@ function shufflePickFour(pool: Book[]): Book[] {
   return copy.slice(0, 4);
 }
 
+function renderFormattedDescription(raw: string) {
+  const normalized = raw.replace(/\r\n/g, "\n").trim();
+  const hasBullets = normalized.includes("•");
+
+  if (!hasBullets) {
+    const paragraphs = normalized.split(/\n+/).map((p) => p.trim()).filter(Boolean);
+    return (
+      <div className="space-y-2 text-xs text-zinc-700 leading-relaxed">
+        {paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+    );
+  }
+
+  const [introRaw, ...bulletParts] = normalized.split("•").map((s) => s.trim()).filter(Boolean);
+  let intro = introRaw || "";
+  let sectionTitle = "";
+
+  const whatItCoversIdx = intro.search(/what it covers\s*:?/i);
+  if (whatItCoversIdx !== -1) {
+    sectionTitle = intro.slice(whatItCoversIdx).replace(/:$/, "").trim();
+    intro = intro.slice(0, whatItCoversIdx).trim();
+  }
+
+  return (
+    <div className="space-y-2.5 text-xs text-zinc-700 leading-relaxed">
+      {intro && <p>{intro}</p>}
+      {sectionTitle && (
+        <p className="font-bold text-zinc-900 uppercase tracking-wide text-[11px] pt-0.5">
+          {sectionTitle}
+        </p>
+      )}
+      <ul className="space-y-1.5">
+        {bulletParts.map((item, idx) => {
+          const colonIdx = item.indexOf(":");
+          const hasLabel = colonIdx > 0 && colonIdx <= 42;
+          return (
+            <li key={idx} className="flex items-start gap-2">
+              <span className="text-[#9A710B] font-bold mt-0.5 shrink-0" aria-hidden="true">
+                •
+              </span>
+              <span>
+                {hasLabel ? (
+                  <>
+                    <strong className="font-semibold text-zinc-900">
+                      {item.slice(0, colonIdx + 1)}
+                    </strong>
+                    {item.slice(colonIdx + 1)}
+                  </>
+                ) : (
+                  item
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: Book[] }) {
   const router = useRouter();
   const { addToCart } = useStore();
@@ -45,6 +107,7 @@ function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: B
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
+  const [descExpanded, setDescExpanded] = useState(false);
 
   const poolSource = candidatePool.length > 0 ? candidatePool : BOOKS.filter((b) => b.id !== book.id);
   const [relatedBooks, setRelatedBooks] = useState<Book[]>(() => poolSource.slice(0, 4));
@@ -271,7 +334,27 @@ function BookDetailInner({ book, candidatePool }: { book: Book; candidatePool: B
               </ul>
             )}
             {book.description && (
-              <p className="text-xs text-zinc-600 leading-relaxed pt-1">{book.description}</p>
+              <div className="pt-1 space-y-1.5">
+                {descExpanded ? (
+                  renderFormattedDescription(book.description)
+                ) : (
+                  <p className="text-xs text-zinc-600 leading-relaxed line-clamp-2">
+                    {book.description}
+                  </p>
+                )}
+                {(book.description.length > 130 ||
+                  book.description.includes("•") ||
+                  book.description.includes("\n")) && (
+                  <button
+                    type="button"
+                    onClick={() => setDescExpanded((prev) => !prev)}
+                    aria-expanded={descExpanded}
+                    className="text-xs font-bold text-[#8A6408] hover:text-zinc-950 underline underline-offset-4 decoration-[#CD9C1D] cursor-pointer transition"
+                  >
+                    {descExpanded ? "Show less" : "Read more"}
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
